@@ -1,0 +1,4 @@
+DISCORD_TOKEN="Your discord token"
+GEMINI_API_KEY="Your gemini apy key"
+GROQ_API_KEY="Your groq apy key"
+DEEPSEEK_API_KEY="Your deepseek apy key"
