@@ -279,3 +279,47 @@ async def build_agent_context(agent_name: str, short_term_limit: int = 5) -> str
     sections.append("RECENT SHORT-TERM MEMORY\n" + "\n".join(recent_lines))
 
     return "\n\n".join(sections)
+
+
+async def fetch_recent_agent_entries(
+    agent_name: str,
+    limit: int = 5,
+    role: str | None = None,
+) -> list[tuple[str, str, str]]:
+    """Return recent agent memory entries as (timestamp, role, content) tuples."""
+    normalized_agent_name = agent_name.strip()
+    if not normalized_agent_name:
+        raise ValueError("agent_name cannot be empty")
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+
+    await init_db()
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        if role is None:
+            rows = await db.execute_fetchall(
+                """
+                SELECT timestamp, role, content
+                FROM agent_actual_memory
+                WHERE agent_name = ?
+                ORDER BY timestamp DESC, id DESC
+                LIMIT ?
+                """,
+                (normalized_agent_name, limit),
+            )
+        else:
+            normalized_role = role.strip()
+            if not normalized_role:
+                raise ValueError("role cannot be empty when provided")
+            rows = await db.execute_fetchall(
+                """
+                SELECT timestamp, role, content
+                FROM agent_actual_memory
+                WHERE agent_name = ? AND role = ?
+                ORDER BY timestamp DESC, id DESC
+                LIMIT ?
+                """,
+                (normalized_agent_name, normalized_role, limit),
+            )
+
+    return [(str(row[0]), str(row[1]), str(row[2])) for row in rows]
